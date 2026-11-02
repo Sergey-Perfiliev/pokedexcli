@@ -5,11 +5,14 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/Sergey-Perfiliev/pokedexcli/internal/pokecache"
 )
 
 type config struct {
 	commands map[string]cliCommand
 	offset   int
+	cache    *pokecache.Cache
 }
 
 type cliCommand struct {

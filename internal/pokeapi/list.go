@@ -1,4 +1,4 @@
-package pokemonapi
+package pokeapi
 
 import (
 	"encoding/json"

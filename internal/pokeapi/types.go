@@ -1,4 +1,4 @@
-package pokemonapi
+package pokeapi
 
 type LocationAreasResponse struct {
 	Count    int    `json:"count"`

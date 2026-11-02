@@ -1,18 +1,26 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 
-	pokedex "github.com/Sergey-Perfiliev/pokedexcli/internal/pokemonapi"
+	pokeapi "github.com/Sergey-Perfiliev/pokedexcli/internal/pokeapi"
 )
 
 func commandMap(cfg *config) error {
-	resp, err := pokedex.GetPokeLocationAreas(cfg.offset)
-	areas := resp.Results
-
+	resp, err := pokeapi.GetPokeLocationAreas(cfg.offset)
 	if err != nil {
 		return err
 	}
+
+	areas := resp.Results
+	areasBytes, err := json.Marshal(areas)
+	if err != nil {
+		return err
+	}
+
+	cacheKey := fmt.Sprintf("areas: %v", cfg.offset)
+	cfg.cache.Add(cacheKey, areasBytes)
 
 	cfg.offset += 20
 
@@ -30,10 +38,28 @@ func commandMapBack(cfg *config) error {
 	}
 
 	cfg.offset -= 40
-	resp, err := pokedex.GetPokeLocationAreas(cfg.offset)
-	areas := resp.Results
+	cacheKey := fmt.Sprintf("areas: %v", cfg.offset)
 
-	if err != nil {
+	areasBytes, isFound := cfg.cache.Get(cacheKey)
+	if !isFound {
+		resp, err := pokeapi.GetPokeLocationAreas(cfg.offset)
+		if err != nil {
+			cfg.offset += 40
+			return err
+		}
+
+		areasBytes, err = json.Marshal(resp.Results)
+		if err != nil {
+			cfg.offset += 40
+			return err
+		}
+		cfg.cache.Add(cacheKey, areasBytes)
+	}
+
+	var areas []struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(areasBytes, &areas); err != nil {
 		cfg.offset += 40
 		return err
 	}
