@@ -7,7 +7,7 @@ import (
 	pokeapi "github.com/Sergey-Perfiliev/pokedexcli/internal/pokeapi"
 )
 
-func commandMap(cfg *config) error {
+func commandMap(cfg *config, param string) error {
 	resp, err := pokeapi.GetPokeLocationAreas(cfg.offset)
 	if err != nil {
 		return err
@@ -31,7 +31,7 @@ func commandMap(cfg *config) error {
 	return nil
 }
 
-func commandMapBack(cfg *config) error {
+func commandMapBack(cfg *config, param string) error {
 	if cfg.offset < 40 {
 		fmt.Println("you're on the first page")
 		return nil

@@ -18,7 +18,7 @@ type config struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(*config, string) error
 }
 
 func getCommands() map[string]cliCommand {
@@ -43,6 +43,11 @@ func getCommands() map[string]cliCommand {
 			description: "get prev pokemon areas",
 			callback:    commandMapBack,
 		},
+		"explore": {
+			name:        "explore",
+			description: "explore pokemons in specific areas",
+			callback:    commandExplore,
+		},
 	}
 }
 
@@ -62,11 +67,14 @@ func startRepl(cfg *config) {
 		}
 
 		firstWord := words[0]
-		if len(words) == 1 {
-			for _, c := range cfg.commands {
-				if c.name == firstWord {
-					c.callback(cfg)
-				}
+		param := ""
+		if len(words) > 1 {
+			param = words[1]
+		}
+
+		for _, c := range cfg.commands {
+			if c.name == firstWord {
+				c.callback(cfg, param)
 			}
 		}
 	}
