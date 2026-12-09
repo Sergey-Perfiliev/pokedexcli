@@ -17,3 +17,9 @@ type LocationAreaPokemonResponse struct {
 		} `json:"pokemon"`
 	} `json:"pokemon_encounters"`
 }
+
+type PokemonSpeciesResponse struct {
+	Id          int    `json:"id"`
+	Name        string `json:"name"`
+	CaptureRate int    `json:"capture_rate"`
+}
