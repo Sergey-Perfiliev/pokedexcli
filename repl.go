@@ -7,18 +7,18 @@ import (
 	"strings"
 
 	"github.com/Sergey-Perfiliev/pokedexcli/internal/pokeapi"
-	"github.com/Sergey-Perfiliev/pokedexcli/internal/pokecache"
 )
 
 type config struct {
-	commands map[string]cliCommand
-	offset   int
-	cache    *pokecache.Cache
-	pokedex  map[string]pokeapi.PokemonResponse
+	commands      map[string]cliCommand
+	offset        int // Offset of the next page requested by map.
+	apiClient     *pokeapi.Client
+	pokedex       map[string]pokeapi.PokemonResponse
+	exitRequested bool
 }
 
 type cliCommand struct {
-	name        string
+	argument    string
 	description string
 	callback    func(*config, string) error
 }
@@ -26,44 +26,39 @@ type cliCommand struct {
 func getCommands() map[string]cliCommand {
 	return map[string]cliCommand{
 		"exit": {
-			name:        "exit",
 			description: "Exit the program",
 			callback:    commandExit,
 		},
 		"help": {
-			name:        "help",
 			description: "Displays a help message",
 			callback:    commandHelp,
 		},
 		"map": {
-			name:        "map",
-			description: "get pokemon areas",
+			description: "List the next page of location areas",
 			callback:    commandMap,
 		},
 		"mapb": {
-			name:        "mapb",
-			description: "get prev pokemon areas",
+			description: "List the previous page of location areas",
 			callback:    commandMapBack,
 		},
 		"explore": {
-			name:        "explore",
-			description: "explore pokemons in specific areas",
+			argument:    "area",
+			description: "List Pokemon in a location area",
 			callback:    commandExplore,
 		},
 		"catch": {
-			name:        "catch",
-			description: "attempt to catch the Pokemon",
-			callback:    catchCommand,
+			argument:    "pokemon",
+			description: "Attempt to catch a Pokemon",
+			callback:    commandCatch,
 		},
 		"inspect": {
-			name:        "inspect",
-			description: "inspect Pokemon data",
-			callback:    inspectCommand,
+			argument:    "pokemon",
+			description: "Show a caught Pokemon",
+			callback:    commandInspect,
 		},
 		"pokedex": {
-			name:        "pokedex",
-			description: "inspect all caught pokemons",
-			callback:    pokedexCommand,
+			description: "List all caught Pokemon",
+			callback:    commandPokedex,
 		},
 	}
 }
@@ -71,7 +66,7 @@ func getCommands() map[string]cliCommand {
 func startRepl(cfg *config) {
 	scanner := bufio.NewScanner(os.Stdin)
 
-	for {
+	for !cfg.exitRequested {
 		fmt.Print("Pokedex > ")
 		if !scanner.Scan() {
 			fmt.Println()
@@ -84,15 +79,30 @@ func startRepl(cfg *config) {
 		}
 
 		firstWord := words[0]
+		command, ok := cfg.commands[firstWord]
+		if !ok {
+			fmt.Println("command not found!")
+			continue
+		}
+		argumentCount := 0
+		if command.argument != "" {
+			argumentCount = 1
+		}
+		if len(words)-1 != argumentCount {
+			fmt.Printf("usage: %s", firstWord)
+			if command.argument != "" {
+				fmt.Printf(" <%s>", command.argument)
+			}
+			fmt.Println()
+			continue
+		}
 		param := ""
-		if len(words) > 1 {
+		if argumentCount == 1 {
 			param = words[1]
 		}
-
-		for _, c := range cfg.commands {
-			if c.name == firstWord {
-				c.callback(cfg, param)
-			}
+		err := command.callback(cfg, param)
+		if err != nil {
+			fmt.Println("error while executing the command:", err)
 		}
 	}
 

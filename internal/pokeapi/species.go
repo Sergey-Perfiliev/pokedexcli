@@ -1,31 +1,9 @@
 package pokeapi
 
-import (
-	"encoding/json"
-	"fmt"
-	"io"
-	"net/http"
-)
+import "net/url"
 
-func GetPokemonSpecies(pokemonName string) (PokemonSpeciesResponse, error) {
-	rawUrl := fmt.Sprintf("https://pokeapi.co/api/v2/pokemon-species/%s", pokemonName)
-
-	resp, err := http.DefaultClient.Get(rawUrl)
-	if err != nil {
-		return PokemonSpeciesResponse{}, err
-	}
-	defer resp.Body.Close()
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return PokemonSpeciesResponse{}, err
-	}
-
-	pokemonSpeciesResponse := PokemonSpeciesResponse{}
-	err = json.Unmarshal(data, &pokemonSpeciesResponse)
-	if err != nil {
-		return PokemonSpeciesResponse{}, err
-	}
-
-	return pokemonSpeciesResponse, nil
+func (c *Client) GetPokemonSpecies(name string) (PokemonSpeciesResponse, error) {
+	var response PokemonSpeciesResponse
+	err := c.getJSON("/pokemon-species/"+url.PathEscape(name), &response)
+	return response, err
 }

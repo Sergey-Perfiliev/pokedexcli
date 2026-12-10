@@ -1,42 +1,44 @@
 package pokeapi
 
+type NamedResource struct {
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+type PokemonStat struct {
+	BaseStat int           `json:"base_stat"`
+	Stat     NamedResource `json:"stat"`
+}
+
+type PokemonType struct {
+	Type NamedResource `json:"type"`
+}
+
 type PokemonResponse struct {
-	Name   string `json:"name"`
-	Height int    `json:"height"`
-	Weight int    `json:"weight"`
-	Stats  []struct {
-		BaseStat int `json:"base_stat"`
-		Stat     struct {
-			Name string `json:"name"`
-		} `json:"stat"`
-	} `json:"stats"`
-	Types []struct {
-		Type struct {
-			Name string `json:"name"`
-		} `json:"type"`
-	} `json:"types"`
+	Name   string        `json:"name"`
+	Height int           `json:"height"`
+	Weight int           `json:"weight"`
+	Stats  []PokemonStat `json:"stats"`
+	Types  []PokemonType `json:"types"`
 }
 
 type LocationAreasResponse struct {
-	Count    int    `json:"count"`
-	Next     string `json:"next"`
-	Previous any    `json:"previous"`
-	Results  []struct {
-		Name string `json:"name"`
-		URL  string `json:"url"`
-	} `json:"results"`
+	Count    int             `json:"count"`
+	Next     *string         `json:"next"`
+	Previous *string         `json:"previous"`
+	Results  []NamedResource `json:"results"`
+}
+
+type PokemonEncounter struct {
+	Pokemon NamedResource `json:"pokemon"`
 }
 
 type LocationAreaPokemonResponse struct {
-	PokemonEncounters []struct {
-		Pokemon struct {
-			Name string `json:"name"`
-		} `json:"pokemon"`
-	} `json:"pokemon_encounters"`
+	PokemonEncounters []PokemonEncounter `json:"pokemon_encounters"`
 }
 
 type PokemonSpeciesResponse struct {
-	Id          int    `json:"id"`
+	ID          int    `json:"id"`
 	Name        string `json:"name"`
 	CaptureRate int    `json:"capture_rate"`
 }

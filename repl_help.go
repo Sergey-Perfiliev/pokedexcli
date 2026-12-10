@@ -1,15 +1,26 @@
 package main
 
 import (
-	"errors"
 	"fmt"
+	"slices"
 )
 
 func commandHelp(cfg *config, param string) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
-	for _, c := range cfg.commands {
-		fmt.Printf("%s: %s\n", c.name, c.description)
+
+	names := make([]string, 0, len(cfg.commands))
+	for name := range cfg.commands {
+		names = append(names, name)
 	}
-	return errors.New("Program helps")
+	slices.Sort(names)
+	for _, name := range names {
+		command := cfg.commands[name]
+		fmt.Print(name)
+		if command.argument != "" {
+			fmt.Printf(" <%s>", command.argument)
+		}
+		fmt.Printf(": %s\n", command.description)
+	}
+	return nil
 }

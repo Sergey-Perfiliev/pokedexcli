@@ -25,6 +25,7 @@ func TestAddGet(t *testing.T) {
 	for i, c := range cases {
 		t.Run(fmt.Sprintf("Test case %v", i), func(t *testing.T) {
 			cache := NewCache(interval)
+			t.Cleanup(cache.Close)
 			cache.Add(c.key, c.val)
 			val, ok := cache.Get(c.key)
 			if !ok {
@@ -40,22 +41,71 @@ func TestAddGet(t *testing.T) {
 }
 
 func TestReapLoop(t *testing.T) {
-	const baseTime = 5 * time.Millisecond
-	const waitTime = baseTime + 5*time.Millisecond
-	cache := NewCache(baseTime)
+	cache := NewCache(5 * time.Millisecond)
+	t.Cleanup(cache.Close)
 	cache.Add("areas: 0", []byte("testdata"))
 
-	_, ok := cache.Get("areas: 0")
-	if !ok {
-		t.Errorf("expected to find key")
-		return
+	// Check the backing map: Get also removes expired entries on its own.
+	deadline := time.After(time.Second)
+	ticker := time.NewTicker(time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-deadline:
+			t.Fatal("cleanup did not remove the expired entry")
+		case <-ticker.C:
+			cache.mu.Lock()
+			_, found := cache.entries["areas: 0"]
+			cache.mu.Unlock()
+			if !found {
+				return
+			}
+		}
 	}
+}
 
-	time.Sleep(waitTime)
+func TestGetRejectsExpiredEntryBeforeCleanup(t *testing.T) {
+	cache := NewCache(time.Hour)
+	t.Cleanup(cache.Close)
+	cache.Add("pokemon", []byte("expired"))
+	cache.mu.Lock()
+	entry := cache.entries["pokemon"]
+	entry.createdAt = time.Now().Add(-2 * time.Hour)
+	cache.entries["pokemon"] = entry
+	cache.mu.Unlock()
 
-	_, ok = cache.Get("areas: 0")
-	if ok {
-		t.Errorf("expected to not find key")
-		return
+	if _, found := cache.Get("pokemon"); found {
+		t.Fatal("Get returned expired data")
+	}
+}
+
+func TestCloseStopsCleanup(t *testing.T) {
+	cache := NewCache(time.Hour)
+	cache.Close()
+	cache.Close()
+	select {
+	case <-cache.stopped:
+	default:
+		t.Fatal("Close returned before cleanup stopped")
+	}
+}
+
+func TestGetMissingKey(t *testing.T) {
+	cache := NewCache(time.Minute)
+	t.Cleanup(cache.Close)
+	value, found := cache.Get("missing")
+	if found || value != nil {
+		t.Fatalf("missing key returned (%q, %v), want (nil, false)", value, found)
+	}
+}
+
+func TestAddReplacesExistingValue(t *testing.T) {
+	cache := NewCache(time.Minute)
+	t.Cleanup(cache.Close)
+	cache.Add("pokemon", []byte("old"))
+	cache.Add("pokemon", []byte("new"))
+	value, found := cache.Get("pokemon")
+	if !found || string(value) != "new" {
+		t.Fatalf("Get = (%q, %v), want (new, true)", value, found)
 	}
 }

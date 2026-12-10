@@ -2,11 +2,11 @@ package main
 
 import "fmt"
 
-func inspectCommand(cfg *config, param string) error {
+func commandInspect(cfg *config, param string) error {
 	pokemon, ok := cfg.pokedex[param]
 
 	if !ok {
-		fmt.Printf("you have not caught that pokemon\n")
+		fmt.Println("you have not caught that pokemon")
 		return nil
 	}
 
