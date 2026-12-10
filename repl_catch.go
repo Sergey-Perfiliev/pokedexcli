@@ -38,6 +38,12 @@ func catchCommand(cfg *config, param string) error {
 	}
 
 	if isCaught(pokemonSpeciesResponse.CaptureRate) {
+		pokemon, err := pokeapi.GetPokemon(param)
+		if err != nil {
+			return err
+		}
+
+		cfg.pokedex[param] = pokemon
 		fmt.Printf("%s was caught!\n", param)
 	} else {
 		fmt.Printf("%s escaped!\n", param)

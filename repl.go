@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/Sergey-Perfiliev/pokedexcli/internal/pokeapi"
 	"github.com/Sergey-Perfiliev/pokedexcli/internal/pokecache"
 )
 
@@ -13,6 +14,7 @@ type config struct {
 	commands map[string]cliCommand
 	offset   int
 	cache    *pokecache.Cache
+	pokedex  map[string]pokeapi.PokemonResponse
 }
 
 type cliCommand struct {
@@ -52,6 +54,16 @@ func getCommands() map[string]cliCommand {
 			name:        "catch",
 			description: "attempt to catch the Pokemon",
 			callback:    catchCommand,
+		},
+		"inspect": {
+			name:        "inspect",
+			description: "inspect Pokemon data",
+			callback:    inspectCommand,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "inspect all caught pokemons",
+			callback:    pokedexCommand,
 		},
 	}
 }

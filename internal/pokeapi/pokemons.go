@@ -29,3 +29,26 @@ func GetPokemonsByArea(area string) (LocationAreaPokemonResponse, error) {
 
 	return pokemonsResponse, nil
 }
+
+func GetPokemon(name string) (PokemonResponse, error) {
+	rawUrl := fmt.Sprintf("https://pokeapi.co/api/v2/pokemon/%v", name)
+
+	resp, err := http.DefaultClient.Get(rawUrl)
+	if err != nil {
+		return PokemonResponse{}, err
+	}
+	defer resp.Body.Close()
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return PokemonResponse{}, err
+	}
+
+	pokemonResponse := PokemonResponse{}
+	err = json.Unmarshal(data, &pokemonResponse)
+	if err != nil {
+		return PokemonResponse{}, err
+	}
+
+	return pokemonResponse, nil
+}
